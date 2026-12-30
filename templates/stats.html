@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m %}
+{% block title %}Stats · Daily Journal{% endblock %}
+{% block left %}
+<h2 class="at-heading">{{ m.icon('bars') }}<span class="scribble">Your Stats</span></h2>
+<dl class="numbers">
+  <div class="paper-strip"><dt>Pages written</dt><dd>{{ overview.total }}</dd></div>
+  <div class="paper-strip"><dt>Words</dt><dd>{{ '{:,}'.format(words) }}</dd></div>
+  <div class="paper-strip"><dt>Day streak</dt><dd>{{ current }}</dd></div>
+  <div class="paper-strip"><dt>Longest streak</dt><dd>{{ longest }}</dd></div>
+</dl>
+<h3 class="overview-title">{{ m.icon('star') }}<span>Mood Overview</span></h3>
+<div class="overview">{{ m.donut(overview) }}</div>
+{% endblock %}
+{% block right %}
+<h2 class="at-heading">{{ m.icon('star') }}<span class="scribble">Every Mood</span></h2>
+<ul class="hbars">{% for k, n in per_mood.items() %}<li><span class="chip m-{{ k }}">{{ m.face(k) }}</span><span>{{ k|capitalize }}</span><i><b class="m-{{ k }}" style="width:{{ (100 * n / overview.total)|round(1) if overview.total else 0 }}%"></b></i><strong>{{ n }}</strong></li>{% endfor %}</ul>
+<h3 class="chart-title">{{ m.icon('bars') }}<span>Pages per month, {{ year }}</span></h3>
+<div class="vbars">{% for mo in months %}{% set n = mo.values()|sum %}<div title="{{ abbr[loop.index] }}: {{ mo.positive }} positive, {{ mo.neutral }} neutral, {{ mo.negative }} negative"><small>{{ n or '' }}</small><div class="stack" style="height:{{ (14 * n / month_max)|round(2) }}rem">{% for k in ['negative', 'neutral', 'positive'] %}{% if mo[k] %}<i class="g-{{ k }}" style="flex:{{ mo[k] }}"></i>{% endif %}{% endfor %}</div><span>{{ abbr[loop.index][0] }}</span></div>{% endfor %}</div>
+{% endblock %}

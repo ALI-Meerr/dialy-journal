@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m %}
+{% block title %}{{ year }} · Daily Journal{% endblock %}
+{% macro half(ms) %}<div class="months">{% for name, cells, n in ms %}<section><h3>{{ name }}</h3><div class="days">
+{% for d in cells %}{% if d.month != n %}<i></i>{% elif d.isoformat() in days %}{% set e = days[d.isoformat()] %}<a class="m-{{ e.mood }}" href="{{ url_for('view', entry_id=e.id) }}" title="{{ e.title }}" aria-label="{{ d|pretty_date }}: {{ e.mood }}">{{ d.day }}</a>{% else %}<span {% if d == today %}class="now"{% endif %}>{{ d.day }}</span>{% endif %}{% endfor %}
+</div></section>{% endfor %}</div>{% endmacro %}
+{% block left %}<h2 class="at-heading">{{ m.icon('calendar') }}<span class="scribble">{{ year }} in Moods</span></h2>{{ half(months[:6]) }}{% endblock %}
+{% block right %}<ul class="key">{% for k in MOODS %}<li><i class="m-{{ k }}"></i>{{ k|capitalize }}</li>{% endfor %}</ul>{{ half(months[6:]) }}{% endblock %}
+{% block pager %}{{ m.pager(url_for('year', year=year-1) if year > 1900, year, url_for('year', year=year+1) if year < today.year) }}{% endblock %}

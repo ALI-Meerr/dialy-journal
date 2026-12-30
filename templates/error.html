@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m %}
+{% block left %}<h2 class="at-heading">{{ m.icon('book') }}<span class="scribble">Lost Page</span></h2><p class="nothing">{{ text }} <a href="{{ url_for('new') }}">Back to writing</a></p>{% endblock %}

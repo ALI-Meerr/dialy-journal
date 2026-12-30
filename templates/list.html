@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m %}
+{% block title %}{{ heading }} · Daily Journal{% endblock %}
+{% macro row(e) %}<li><a href="{{ url_for('view', entry_id=e.id) }}"><span class="chip m-{{ e.mood }}">{{ m.face(e.mood) }}</span><span class="what"><b dir="auto">{{ e.title }}</b><small>{{ e.entry_date|pretty_date }} · {{ e|slot_text }}</small></span>{% if e.photo %}{{ m.icon('camera') }}{% endif %}{% if e.starred %}{{ m.icon('star') }}{% endif %}</a></li>{% endmacro %}
+{% block left %}
+<h2 class="at-heading">{{ m.icon('star' if tab == 'starred' else 'book') }}<span class="scribble">{{ heading }}</span></h2>
+{% if entries %}<ul class="rows">{% for e in entries[:half] %}{{ row(e) }}{% endfor %}</ul>
+{% else %}<p class="nothing">{% if q or tod != 'all' %}No pages match that search.{% elif tab == 'starred' %}Open a page and tap its star to keep it here.{% else %}Your first page is waiting. <a href="{{ url_for('new') }}">Start writing</a>{% endif %}</p>{% endif %}
+{% endblock %}
+{% block right %}
+<form class="search" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search your pages" aria-label="Search your pages">
+  <label class="todfilter" title="Filter by time of day">{{ m.icon('clock') }}<select name="tod" aria-label="Filter by time of day">
+    <option value="all" {% if tod == 'all' %}selected{% endif %}>Any time</option>
+    {% for key, (label, ic) in TIME_SLOTS.items() %}<option value="{{ key }}" {% if tod == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>{{ m.icon('right') }}</label>
+  <button class="btn dark">Search</button>
+</form>
+<ul class="rows below">{% for e in entries[half:] %}{{ row(e) }}{% endfor %}</ul>
+{% endblock %}
+{% block pager %}{{ m.pager(
+  url_for(request.endpoint, page=page-1, q=q or none, tod=tod if tod != 'all' else none) if page > 1,
+  '%d page%s'|format(total, '' if total == 1 else 's') if pages == 1 else 'Spread %d of %d'|format(page, pages),
+  url_for(request.endpoint, page=page+1, q=q or none, tod=tod if tod != 'all' else none) if page < pages) }}{% endblock %}

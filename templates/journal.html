@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m %}
+{% set writing = mode != 'view' %}
+{% block title %}{{ entry.title ~ ' · ' if mode != 'new' and entry.title }}Daily Journal{% endblock %}
+
+{% block date %}
+{% set slot = entry.time_slot or 'morning' %}
+{% if writing %}
+<div class="whenbar">
+  <label class="date pick"><span class="scribble" id="date-text">{{ entry.entry_date|pretty_date }}</span>{{ m.icon('calendar') }}
+    <input type="date" id="entry-date" name="entry_date" form="entry" value="{{ entry.entry_date }}" aria-label="Journal date" required></label>
+  <div class="todbar">
+    <label class="todsel">{{ m.icon('clock') }}
+      <select id="time-slot" name="time_slot" form="entry" aria-label="Time of day">
+        {% for key, (label, ic) in TIME_SLOTS.items() %}<option value="{{ key }}" {% if slot == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>{{ m.icon('right') }}</label>
+    <input id="custom-time" class="customtime" type="time" name="custom_time" form="entry" value="{{ entry.custom_time }}" aria-label="Custom time" {% if slot != 'custom' %}hidden{% endif %}>
+  </div>
+</div>
+{% else %}
+<div class="whenbar">
+  <div class="date"><span class="scribble">{{ entry.entry_date|pretty_date }}</span>{{ m.icon('calendar') }}</div>
+  <span class="period p-{{ slot }}">{{ m.icon(TIME_SLOTS[slot][1]) }}<span class="scribble">{{ entry|slot_text }}</span></span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block left %}
+<h2 class="at-heading">{{ m.icon('sparkle') }}<span class="scribble">{{ 'Select Your Emotion' if writing else 'How You Felt' }}</span></h2>
+<fieldset class="moods" {% if not writing %}disabled{% endif %}>
+  <legend class="sr">How do you feel?</legend>
+  {% for key, (text, _) in MOODS.items() %}
+  <label class="mood m-{{ key }}" title="{{ key|capitalize }}"><input type="radio" name="mood" value="{{ key }}" form="entry" {% if entry.mood == key %}checked{% endif %}><span class="sr">{{ key|capitalize }}</span>{{ m.face(key) }}</label>
+  {% endfor %}
+</fieldset>
+{# All five are in the page; CSS :has() shows the one that is selected. #}
+{% for key, (text, _) in MOODS.items() %}
+<div class="feeling f-{{ key }}"><p><span class="scribble">{{ text }}</span> {{ m.icon('heart') }}</p><div class="bigface m-{{ key }}">{{ m.face(key) }}</div></div>
+{% endfor %}
+<div class="recent" aria-label="Recent moods">
+  {% for r in recent|reverse %}<a class="m-{{ r.mood }}" href="{{ url_for('view', entry_id=r.id) }}" title="{{ r.title }}">{{ m.face(r.mood) }}</a>{% endfor %}
+  {% for f in ['sad', 'okay', 'great'][recent|length:] %}<span>{{ m.face(f) }}</span>{% endfor %}
+</div>
+<div class="year-card paper-strip">
+  <h3>{{ m.icon('bars') }}<span class="scribble">Journals this year</span></h3>
+  <strong>{{ year_count }}</strong><p class="cheer">Keep going!</p>
+</div>
+<h3 class="overview-title">{{ m.icon('star') }}<span>Mood Overview</span></h3>
+<span class="crown">{{ m.icon('crown') }}</span>
+<div class="overview">{{ m.donut(overview) }}</div>
+<p class="quote paper-strip">“A better you, one day at a time.”</p>
+{% endblock %}
+
+{% block right %}
+<h2 class="at-heading">{{ m.icon('pen') }}<span class="scribble">{{ {'new': 'New Journal', 'edit': 'Edit Journal', 'view': 'Journal Page'}[mode] }}</span></h2>
+
+{% if writing %}
+<form id="entry" method="post" enctype="multipart/form-data" action="{{ url_for('create') if mode == 'new' else url_for('edit', entry_id=entry.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label class="title-label" for="title">{{ m.icon('star') }} Journal Title</label>
+  <div class="title-box"><input id="title" name="title" dir="auto" maxlength="80" required autocomplete="off" placeholder="Feeling Good Today" value="{{ entry.title }}">{{ m.face('happy') }}</div>
+  <label class="sr" for="body">Your day</label>
+  <textarea class="writing" id="body" name="body" dir="auto" maxlength="20000" required placeholder="Today was…">{{ entry.body }}</textarea>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="actions">
+    <a class="btn" href="{{ url_for('new') if mode == 'new' else url_for('view', entry_id=entry.id) }}">{{ m.icon('clear') }}{{ 'Clear' if mode == 'new' else 'Cancel' }}</a>
+    <button class="btn dark">{{ 'Create Journal' if mode == 'new' else 'Save Changes' }}{{ m.icon('sparkle') }}</button>
+  </div>
+</form>
+{% else %}
+<p class="title-label">{{ m.icon('star') }} Journal Title</p>
+<div class="title-box"><strong dir="auto">{{ entry.title }}</strong>
+  <form method="post" action="{{ url_for('star', entry_id=entry.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="star {{ 'on' if entry.starred }}" aria-pressed="{{ 'true' if entry.starred else 'false' }}" aria-label="{{ 'Remove from favorites' if entry.starred else 'Add to favorites' }}" title="{{ 'Favorited' if entry.starred else 'Add to favorites' }}">{{ m.icon('star') }}</button></form></div>
+<div class="writing" dir="auto" tabindex="0">{{ entry.body }}</div>
+<div class="actions">
+  <details class="tear"><summary class="btn">Delete</summary>
+    <form method="post" action="{{ url_for('delete', entry_id=entry.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">Tear this page out for good? <button>Yes, delete it</button></form></details>
+  <a class="btn dark" href="{{ url_for('edit', entry_id=entry.id) }}">Edit Journal{{ m.icon('pen') }}</a>
+</div>
+{% endif %}
+
+<aside class="sticky">
+  <h3 class="scribble">Today's Highlights:</h3>
+  {% for h in highlights %}
+  {% if writing %}<label><span aria-hidden="true">✓</span><input name="highlight" form="entry" dir="auto" maxlength="40" autocomplete="off" aria-label="Highlight {{ loop.index }}" placeholder="{{ ['Felt productive', 'Stayed positive', 'Learned…'][loop.index0] }}" value="{{ h }}"></label>
+  {% elif h %}<p><span aria-hidden="true">✓</span><span dir="auto">{{ h }}</span></p>{% endif %}
+  {% endfor %}
+</aside>
+{% set notes = get_flashed_messages() %}
+<p class="doodle" {% if notes %}role="status"{% endif %}><span class="scribble">{% if notes %}{{ notes[0] }}{% else %}You're<br>doing great!{% endif %}</span>{{ m.face('happy') }}</p>
+{% if writing %}
+<div class="photo{{ ' has' if entry.photo }}">
+  <label class="photo-pick">
+    <input type="file" id="photo" name="photo" form="entry" accept="image/png,image/jpeg,image/gif,image/webp">
+    <img id="photo-preview" src="{{ url_for('uploads', name=entry.photo) if entry.photo else '' }}" alt="" {% if not entry.photo %}hidden{% endif %}>
+    <span class="photo-empty">{{ m.icon('camera') }}<small>Clip a photo</small></span>
+  </label>
+  {% if entry.photo %}<label class="photo-remove"><input type="checkbox" name="remove_photo" form="entry"> remove</label>{% endif %}
+</div>
+{% elif entry.photo %}
+<figure class="photo has view"><img src="{{ url_for('uploads', name=entry.photo) }}" alt="Photo for {{ entry.title }}"></figure>
+{% endif %}
+<svg class="sprig" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 78Q34 52 60 8M20 68Q4 62 4 46q15 4 16 22zM30 55Q14 46 17 30q14 7 13 25zM41 40Q28 28 34 13q12 10 7 27zM24 64q18 6 30-6-16-8-30 6zM35 49q18 4 28-9-16-6-28 9zM46 32q16 2 24-11-15-4-24 11zM60 8q-7-3-3-8 6 2 3 8z"/></svg>
+{% endblock %}
+
+{% block pager %}
+{{ m.pager(url_for('view', entry_id=older.id) if older,
+  'Writing a new page...' if mode == 'new' else 'Page %d of %d'|format(position, total),
+  (url_for('view', entry_id=newer.id) if newer else url_for('new')) if mode != 'new') }}
+{% endblock %}
+
+{% block script %}{% endblock %}
