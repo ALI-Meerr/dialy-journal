@@ -2,8 +2,6 @@
    Everything here is optional: with JavaScript off, the app still works. */
 (function () {
   'use strict';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var portrait = window.matchMedia('(max-aspect-ratio: 1/1)');
 
   /* 1. Keep the handwritten date in step with the hidden date picker. */
   var picker = document.getElementById('entry-date');
@@ -49,25 +47,42 @@
     });
   }
 
-  /* 4. A 3D paper turn when the pager arrows are used. */
-  var scene = document.querySelector('.scene');
-  var busy = false;
-  function pageTurn(href, forward) {
-    if (busy || !scene) { window.location.href = href; return; }
-    busy = true;
-    var sheet = document.createElement('div');
-    sheet.className = 'flip-sheet ' + (forward ? 'fwd' : 'back');
-    scene.appendChild(sheet);
-    var go = function () { window.location.href = href; };
-    sheet.addEventListener('animationend', go, { once: true });
-    setTimeout(go, 700); // safety net if animationend never fires
-  }
-  document.querySelectorAll('.pager a.arrow').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      if (reduce.matches || portrait.matches ||
-          e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      e.preventDefault();
-      pageTurn(a.getAttribute('href'), a.getAttribute('aria-label') === 'Next page');
+  /* 4. Click a saved photo to open it full-size in a lightbox. */
+  var savedPhoto = document.querySelector('.photo.view img');
+  if (savedPhoto && savedPhoto.getAttribute('src')) {
+    var figure = savedPhoto.closest('.photo');
+    var openPhoto = function () {
+      if (document.querySelector('.lightbox')) return;
+      var box = document.createElement('div');
+      box.className = 'lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', savedPhoto.alt || 'Photo');
+      var big = document.createElement('img');
+      big.src = savedPhoto.currentSrc || savedPhoto.src;
+      big.alt = savedPhoto.alt || '';
+      var hint = document.createElement('span');
+      hint.className = 'lightbox-hint';
+      hint.textContent = 'Click anywhere or press Esc to close';
+      box.appendChild(big);
+      box.appendChild(hint);
+      var close = function () {
+        box.remove();
+        document.removeEventListener('keydown', onKey);
+      };
+      var onKey = function (e) { if (e.key === 'Escape') close(); };
+      box.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(box);
+    };
+    figure.addEventListener('click', openPhoto);
+    figure.setAttribute('tabindex', '0');
+    figure.setAttribute('role', 'button');
+    figure.setAttribute('aria-label', 'Open photo full size');
+    figure.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPhoto(); }
     });
-  });
+  }
+
+  /* The page-turn between navigations is now handled by the browser's
+     cross-document View Transitions (see style.css); no script needed. */
 })();

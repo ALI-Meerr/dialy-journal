@@ -1,9 +1,9 @@
 /* The design is a 771 x 570 canvas: 1rem = 10 canvas pixels. */
-@font-face { font-family: Kalam; font-weight: 300; src: url(fonts/kalam-latin-300-normal.woff2) format("woff2"); }
-@font-face { font-family: Kalam; font-weight: 400; src: url(fonts/kalam-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: Kalam; font-weight: 700; src: url(fonts/kalam-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: Caveat; font-weight: 500; src: url(fonts/caveat-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: Caveat; font-weight: 700; src: url(fonts/caveat-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Kalam; font-weight: 300; font-display: swap; src: url(fonts/kalam-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Kalam; font-weight: 400; font-display: swap; src: url(fonts/kalam-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Kalam; font-weight: 700; font-display: swap; src: url(fonts/kalam-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Caveat; font-weight: 500; font-display: swap; src: url(fonts/caveat-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Caveat; font-weight: 700; font-display: swap; src: url(fonts/caveat-latin-700-normal.woff2) format("woff2"); }
 
 :root {
   --ink: #2b2724; --soft: #6b625b; --rule: #cfc8bd;
@@ -73,16 +73,18 @@ h1 { font-size: 2.4rem; font-weight: 400; line-height: 1.5; letter-spacing: -.03
 .tab { position: absolute; display: grid; place-items: center; width: 4.2rem; font-size: 1.25rem; box-shadow: .2rem .3rem .7rem #0007; transition: translate .15s; }
 .tab span { writing-mode: vertical-rl; display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .tab .ink { width: 1.2rem; height: 1.2rem; }
-.t-list { left: 2.6rem; padding-right: .8rem; top: 11.2rem; height: 9rem; background: #dc8a90; border-radius: .7rem 0 0 .7rem; }
-.t-list span { rotate: 180deg; }
-.t-list .ink { rotate: 90deg; }
+.t-write, .t-list { left: 2.6rem; padding-right: .8rem; height: 9rem; border-radius: .7rem 0 0 .7rem; }
+.t-write { top: 11.2rem; background: #8fb6a6; }
+.t-list { top: 20.9rem; background: #dc8a90; }
+.t-write span, .t-list span { rotate: 180deg; }
+.t-write .ink, .t-list .ink { rotate: 90deg; }
 .t-year, .t-stats, .t-star { left: 71rem; border-radius: 0 .7rem .7rem 0; padding-left: .8rem; }
 .t-year { top: 12.3rem; height: 6.5rem; background: #a9c08a; }
 .t-stats { top: 19.1rem; height: 6.8rem; background: #c3b0dc; }
 .t-star { top: 26.2rem; height: 4.7rem; background: #e6c583; }
 .t-star .ink { width: 1.6rem; height: 1.6rem; }
-.t-list:is(:hover, [aria-current]) { translate: -.8rem; }
-.tab:not(.t-list):is(:hover, [aria-current]) { translate: .8rem; }
+:is(.t-write, .t-list):is(:hover, [aria-current]) { translate: -.8rem; }
+.tab:not(.t-write):not(.t-list):is(:hover, [aria-current]) { translate: .8rem; }
 
 /* ---------- left page ---------- */
 h2, h3 { font-weight: 400; }
@@ -187,8 +189,11 @@ h2, h3 { font-weight: 400; }
 .what small { font-size: 1.05rem; color: var(--soft); }
 .nothing { left: 3rem; top: 8rem; width: 24rem; font-size: 1.5rem; }
 .nothing a { text-decoration: underline; }
-.search { left: 2.6rem; top: 1.2rem; display: flex; gap: .8rem; }
-.search input { width: 17rem; height: 3rem; padding: 0 1.2rem; border: .1rem solid #c2b8aa; border-radius: 2rem; background: #fffdf8aa; }
+.search { left: 2.6rem; top: 1.2rem; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; width: 29rem; }
+.search-top { flex: 1 1 100%; display: flex; align-items: center; gap: .8rem; }
+.search input[type=search] { flex: 1 1 auto; min-width: 0; height: 3rem; padding: 0 1.2rem; border: .1rem solid #c2b8aa; border-radius: 2rem; background: #fffdf8aa; }
+.clear-search { flex: 0 0 auto; display: inline-flex; align-items: center; height: 3rem; padding: 0 .6rem; color: var(--soft); font-size: 1.12rem; text-decoration: underline; text-underline-offset: .2rem; white-space: nowrap; }
+.clear-search:hover { color: var(--ink); }
 .search .btn { height: 3rem; }
 
 .months { left: 2.6rem; right: 2.6rem; top: 5rem; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 2.4rem; }
@@ -245,22 +250,83 @@ h2, h3 { font-weight: 400; }
 .photo:has(img:not([hidden])) .photo-empty { display: none; }
 .photo-remove { position: absolute; left: 0; right: 0; bottom: .2rem; display: flex; justify-content: center; align-items: center; gap: .3rem; font-size: .98rem; color: var(--soft); }
 .right:has(.photo.has) .sprig { display: none; }
+/* A saved photo opens full-size on click (lightbox built in journal.js). */
+.photo.view { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center;
+  padding: 4vmin; background: #1a1510ee; cursor: zoom-out; animation: lightbox-in .18s ease both; }
+.lightbox img { max-width: 94vw; max-height: 92vh; width: auto; height: auto;
+  border-radius: .6rem; background: #efe8da; box-shadow: 0 2rem 5rem #000a; animation: lightbox-pop .22s cubic-bezier(.2, .8, .3, 1) both; }
+.lightbox .lightbox-hint { position: fixed; bottom: 2.4rem; left: 0; right: 0; text-align: center;
+  color: #fff9; font-size: 1.3rem; letter-spacing: .02em; pointer-events: none; }
+@keyframes lightbox-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lightbox-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
 
-/* ---------- time-of-day filter on the list search bar ---------- */
-.search input { width: 11rem; }
-.todfilter { display: flex; align-items: center; gap: .3rem; height: 3rem; padding: 0 .45rem 0 .7rem; border: .1rem solid #c2b8aa; border-radius: 2rem; background: #fffdf8aa; font-size: 1.08rem; }
-.todfilter .ink { width: 1.15rem; height: 1.15rem; opacity: .8; }
+/* ---------- date + time-of-day filters on the list search bar ---------- */
+.datefilter, .todfilter { display: flex; align-items: center; gap: .3rem; height: 3rem; padding: 0 .45rem 0 .7rem; border: .1rem solid #c2b8aa; border-radius: 2rem; background: #fffdf8aa; font-size: 1.08rem; }
+.datefilter { padding-right: .8rem; }
+.datefilter .ink, .todfilter .ink { width: 1.15rem; height: 1.15rem; opacity: .8; }
+.datefilter input[type=date] { border: 0; background: none; font: inherit; color: inherit; outline: 0; cursor: pointer; width: 8.4rem; }
+.datefilter input[type=date]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
 .todfilter .i-right { rotate: 90deg; width: .85rem; height: .85rem; opacity: .6; }
 .todfilter select { border: 0; background: none; font: inherit; color: inherit; outline: 0; cursor: pointer; max-width: 7rem; appearance: none; -webkit-appearance: none; }
-.todfilter:focus-within { border-color: var(--ink); }
+.datefilter:focus-within, .todfilter:focus-within { border-color: var(--ink); }
+/* the search field fills row one, so the filters + button sit on row two */
+.rows.below { top: 9.2rem; }
 
-/* ---------- 3D page-turn ---------- */
-.scene { perspective: 180rem; }
-.flip-sheet { position: absolute; top: 7.2rem; height: 45rem; z-index: 7; background: url(paper.jpg); backface-visibility: hidden; will-change: transform; box-shadow: 0 1rem 2.4rem #0007; }
-.flip-sheet.fwd { left: 37.5rem; width: 34.3rem; border-radius: .4rem 1.2rem 1.2rem .4rem; transform-origin: left center; animation: turn-fwd .55s ease-in forwards; }
-.flip-sheet.back { left: 6.2rem; width: 31.3rem; border-radius: 1.2rem .4rem .4rem 1.2rem; transform-origin: right center; animation: turn-back .55s ease-in forwards; }
-@keyframes turn-fwd { from { transform: rotateY(0); filter: brightness(1); } to { transform: rotateY(-172deg); filter: brightness(.8); } }
-@keyframes turn-back { from { transform: rotateY(0); filter: brightness(1); } to { transform: rotateY(172deg); filter: brightness(.8); } }
+/* ---------- page-turn between navigations (View Transitions) ---------- */
+/* The cross-document opt-in (@view-transition { navigation: auto }) is inlined
+   in <head> (see base.html) so it is active before first paint. With it, the
+   browser snapshots the old page and the freshly loaded one and animates
+   between them in one smooth motion — no flash, no blank reload, no mismatched
+   sheet. Browsers without support just navigate plainly. */
+.scene { perspective: 200rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A single leaf turns like a real book, the right way for the direction:
+     forward (Next/newer) the RIGHT page lifts up at the spine and, as it reaches
+     edge-on, the new LEFT page drops open from the spine — a hand-off at the seam
+     that reads as one leaf turning over. Back (Previous/older) mirrors it. The
+     motion is pure transform, so it is GPU-composited and stays smooth, and
+     nothing darkens, so there is no black flash in the middle of the turn. */
+  .page.left  { view-transition-name: pg-left; }
+  .page.right { view-transition-name: pg-right; }
+  ::view-transition-image-pair(pg-left),
+  ::view-transition-image-pair(pg-right) { isolation: isolate; }
+  ::view-transition-group(pg-left), ::view-transition-group(pg-right) { animation-duration: .56s; }
+  ::view-transition-old(pg-left),  ::view-transition-old(pg-right),
+  ::view-transition-new(pg-left),  ::view-transition-new(pg-right) { backface-visibility: hidden; }
+
+  /* --- forward (default + "forward"): right leaf lifts, new left leaf drops in --- */
+  :root:not(:active-view-transition-type(back))::view-transition-old(pg-right) {
+    z-index: 2; transform-origin: left center;
+    animation: leaf-lift-fwd .56s cubic-bezier(.45, 0, .85, .5) both;
+  }
+  :root:not(:active-view-transition-type(back))::view-transition-new(pg-right) { z-index: 1; animation: none; }
+  :root:not(:active-view-transition-type(back))::view-transition-old(pg-left)  { z-index: 1; animation: none; }
+  :root:not(:active-view-transition-type(back))::view-transition-new(pg-left)  {
+    z-index: 2; transform-origin: right center;
+    animation: leaf-drop-fwd .56s cubic-bezier(.15, .5, .55, 1) both;
+  }
+
+  /* --- back ("back"): left leaf lifts, new right leaf drops in (mirror) --- */
+  :root:active-view-transition-type(back)::view-transition-old(pg-left) {
+    z-index: 2; transform-origin: right center;
+    animation: leaf-lift-back .56s cubic-bezier(.45, 0, .85, .5) both;
+  }
+  :root:active-view-transition-type(back)::view-transition-new(pg-left)  { z-index: 1; animation: none; }
+  :root:active-view-transition-type(back)::view-transition-old(pg-right) { z-index: 1; animation: none; }
+  :root:active-view-transition-type(back)::view-transition-new(pg-right) {
+    z-index: 2; transform-origin: left center;
+    animation: leaf-drop-back .56s cubic-bezier(.15, .5, .55, 1) both;
+  }
+
+  /* first half — a leaf lifts from flat up to edge-on at the spine, then holds */
+  @keyframes leaf-lift-fwd  { 0% { transform: perspective(150rem) rotateY(0deg); }  50%, 100% { transform: perspective(150rem) rotateY(-90deg); } }
+  @keyframes leaf-lift-back { 0% { transform: perspective(150rem) rotateY(0deg); }  50%, 100% { transform: perspective(150rem) rotateY(90deg); } }
+  /* second half — the new leaf drops from edge-on at the spine down to flat */
+  @keyframes leaf-drop-fwd  { 0%, 50% { transform: perspective(150rem) rotateY(90deg); }   100% { transform: perspective(150rem) rotateY(0deg); } }
+  @keyframes leaf-drop-back { 0%, 50% { transform: perspective(150rem) rotateY(-90deg); }  100% { transform: perspective(150rem) rotateY(0deg); } }
+}
 
 /* ---------- portrait screens: pages stack, tabs become a row ---------- */
 @media (max-aspect-ratio: 1/1) {
@@ -273,9 +339,9 @@ h2, h3 { font-weight: 400; }
   .date { right: 1.4rem; top: 5.2rem; gap: .8rem; font-size: 1.2rem; }
   .tabs { display: flex; gap: .5rem; margin: 1.2rem 1.3rem 0; }
   .tab { position: static; flex: 1; width: auto; height: 4.2rem; padding: 0; border-radius: .7rem .7rem 0 0; }
-  .tab.t-list { flex: 1.7; }
+  .tab.t-write, .tab.t-list { flex: 1.7; }
   .tab span { writing-mode: horizontal-tb; rotate: none; }
-  .t-list .ink { rotate: none; }
+  .t-write .ink, .t-list .ink { rotate: none; }
   .tab:is(:hover, [aria-current]) { translate: none !important; }
   .tab[aria-current] { box-shadow: inset 0 -.4rem 0 var(--ink); }
   .book { position: relative; left: 0; top: 0; display: grid; margin: 0 1.3rem; padding-bottom: 5rem; gap: .4rem; }
@@ -283,6 +349,8 @@ h2, h3 { font-weight: 400; }
   .left::after, .right::after { display: none; }
   .pager { left: 0; right: 0; top: auto; bottom: .4rem; translate: none; justify-content: center; background: url(paper.jpg); padding: .5rem; border-radius: .4rem; }
   .whenbar { right: 1.3rem; top: 1rem; gap: .35rem; }
-  .flip-sheet { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .flip-sheet { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

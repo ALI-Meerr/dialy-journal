@@ -6,6 +6,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Daily Journal{% endblock %}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📔</text></svg>">
+{# Opt into cross-document page-turn transitions inline, so it is parsed before
+   first paint — a late-loading stylesheet would otherwise race the reveal and
+   abort the turn. The animation itself lives in style.css. #}
+<style>@view-transition { navigation: auto; }</style>
+{# Tag the page-turn with its direction so the right page turns for Next/newer
+   and the left page turns for Previous/older. Inline + early, because
+   `pagereveal` fires on the new page before deferred scripts run. #}
+<script>
+(function () {
+  function dir() { try { return sessionStorage.getItem('vtDir'); } catch (e) { return null; } }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var label = (a.getAttribute('aria-label') || '').toLowerCase();
+    try {
+      if (label.indexOf('next') > -1) sessionStorage.setItem('vtDir', 'forward');
+      else if (label.indexOf('previous') > -1) sessionStorage.setItem('vtDir', 'back');
+      else sessionStorage.removeItem('vtDir');
+    } catch (err) {}
+  }, true);
+  window.addEventListener('pageswap', function (e) {
+    var d = dir();
+    if (e.viewTransition && d) e.viewTransition.types.add(d);
+  });
+  window.addEventListener('pagereveal', function (e) {
+    var d = dir();
+    if (e.viewTransition && d) e.viewTransition.types.add(d);
+    try { sessionStorage.removeItem('vtDir'); } catch (err) {}
+  });
+})();
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -23,6 +54,7 @@
   </header>
   <div class="cover"></div>
   <nav class="tabs" aria-label="Sections">
+    <a class="tab t-write" href="{{ url_for('new') }}" {% if tab == 'write' %}aria-current="page"{% endif %}><span>Write Journal {{ m.icon('pen') }}</span></a>
     <a class="tab t-list" href="{{ url_for('entries') }}" {% if tab == 'list' %}aria-current="page"{% endif %}><span>My Journal {{ m.icon('heart') }}</span></a>
     <a class="tab t-year" href="{{ url_for('year', year=today.year) }}" {% if tab == 'year' %}aria-current="page"{% endif %}><span>{{ today.year }}</span></a>
     <a class="tab t-stats" href="{{ url_for('stats') }}" {% if tab == 'stats' %}aria-current="page"{% endif %}><span>Stats</span></a>

@@ -239,6 +239,7 @@ def journal_page(mode, entry, error=None):
     highlights = (entry["highlights"].split("\n") if entry["highlights"] else [])
     return render_template(
         "journal.html", mode=mode, entry=entry, error=error,
+        tab="write" if mode == "new" else None,
         highlights=highlights + [""] * (3 - len(highlights)),
         year_count=one("SELECT COUNT(*) n FROM entries WHERE entry_date LIKE ?", f"{year}-%")["n"],
         recent=rows("SELECT id, mood, title FROM entries ORDER BY entry_date DESC, id DESC LIMIT 3"),
@@ -263,12 +264,14 @@ def create():
         data["photo"] = ""
         return journal_page("new", data, error)
     data["photo"] = save_photo(request.files.get("photo")) or ""
-    cur = db().execute(
+    db().execute(
         "INSERT INTO entries (entry_date, mood, title, body, highlights, photo, time_slot, custom_time) "
         "VALUES (:entry_date, :mood, :title, :body, :highlights, :photo, :time_slot, :custom_time)", data)
     db().commit()
-    flash("Page saved!")
-    return redirect(url_for("view", entry_id=cur.lastrowid))
+    # Land on a fresh, blank page (not the saved entry, which looks like the
+    # page just written) so creating a journal visibly opens a new one.
+    flash("Page saved to your journal!")
+    return redirect(url_for("new"))
 
 
 @app.get("/entries/<int:entry_id>")
@@ -332,6 +335,11 @@ def entry_list(tab, heading, where="1=1", *args):
     args = list(args)
     q = request.args.get("q", "").strip()
     tod = request.args.get("tod", "all")
+    on = request.args.get("on", "").strip()
+    try:
+        on = date.fromisoformat(on).isoformat() if on else ""
+    except ValueError:
+        on = ""
     if q:
         like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         where += " AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR highlights LIKE ? ESCAPE '\\')"
@@ -341,12 +349,15 @@ def entry_list(tab, heading, where="1=1", *args):
         args.append(tod)
     else:
         tod = "all"
+    if on:                       # a single calendar day
+        where += " AND entry_date = ?"
+        args.append(on)
     total = one(f"SELECT COUNT(*) n FROM entries WHERE {where}", *args)["n"]
     pages = max(1, -(-total // PER_SPREAD))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
     found = rows(f"SELECT * FROM entries WHERE {where} ORDER BY entry_date DESC, id DESC "
                  "LIMIT ? OFFSET ?", *args, PER_SPREAD, (page - 1) * PER_SPREAD)
-    return render_template("list.html", tab=tab, heading=heading, q=q, tod=tod, total=total,
+    return render_template("list.html", tab=tab, heading=heading, q=q, tod=tod, on=on, total=total,
                            page=page, pages=pages, half=PER_SPREAD // 2, entries=found)
 
 
